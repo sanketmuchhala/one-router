@@ -12,13 +12,23 @@ for (let attempt = 1; attempt <= 5; attempt++) {
   try {
     const addresses = await resolve4(url.hostname);
     console.log(`DNS: ${addresses.join(', ')}`);
-    const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    let response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+    // Account-level Pages domains can redirect the project URL to HTTP.
+    // Verify the HTTPS version of that destination before checking its content.
+    if (new URL(response.url).protocol === 'http:') {
+      const secure = new URL(response.url);
+      secure.protocol = 'https:';
+      console.log(`Checking HTTPS destination: ${secure}`);
+      response = await fetch(secure, { signal: AbortSignal.timeout(15_000) });
+    }
+    console.log(`Final response: ${response.status} ${response.url}`);
+    if (!response.ok) throw new Error(`HTTP ${response.status} at ${response.url}`);
     const html = await response.text();
     if (!html.includes('Your models.') || !html.includes('One front door.')) {
       throw new Error('The domain is responding, but the One Router website is not being served.');
     }
-    console.log(`Verified HTTPS ${response.status}: One Router website is published.`);
+    if (new URL(response.url).protocol !== 'https:') throw new Error('The destination did not remain on HTTPS.');
+    console.log(`Verified HTTPS ${response.status}: One Router website is published at ${response.url}`);
     process.exit(0);
   } catch (error) {
     console.log(`Attempt ${attempt}/5: ${error.cause?.code ?? error.code ?? error.message}`);
