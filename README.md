@@ -1,7 +1,7 @@
 <div align="center">
   <h1>◈ ONE ROUTER</h1>
   <p>Inference, intelligently routed.</p>
-  <p><a href="https://sanketmuchhala.github.io/one-router/">Website & interactive preview</a> · <a href="docs/INTERFACES.md">Interface guide</a> · <a href="docs/architecture.md">Architecture</a></p>
+  <p><a href="https://one-router.dev/">Website & interactive preview</a> · <a href="docs/INTERFACES.md">Interface guide</a> · <a href="docs/architecture.md">Architecture</a></p>
 </div>
 
 One OpenAI- and Anthropic-compatible endpoint for your free and local AI models. One Router discovers eligible models, ranks them for each request, and falls back when a provider is rate limited or unavailable before an answer starts.
@@ -92,7 +92,7 @@ npm ci --prefix website
 cd website && npx playwright install chromium && npm test
 ```
 
-`node scripts/prepare-site.mjs` copies public website assets into `_site/` for a portable static package. The [Website workflow](.github/workflows/pages.yml) checks browser interactions and mobile/tablet/desktop layouts and saves screenshots. GitHub Pages publishes directly from **main → /(root)**; the root `.nojekyll` file keeps the website static. The site uses the default GitHub Pages address. The preview uses sample data and never connects to visitors’ provider accounts.
+`node scripts/prepare-site.mjs` copies public website assets into `_site/` for a portable static package. The [Website workflow](.github/workflows/pages.yml) checks browser interactions and mobile/tablet/desktop layouts and saves screenshots. GitHub Pages publishes directly from **main → /(root)**; the root `.nojekyll` file keeps the website static. The custom domain is `one-router.dev`; see [domain setup](docs/DOMAIN.md) for Porkbun DNS and HTTPS. The preview uses sample data and never connects to visitors’ provider accounts.
 
 ## Documentation
 

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { resolve4 } from 'node:dns/promises';
+import { resolve4, resolve6, resolveNs } from 'node:dns/promises';
 import { setTimeout } from 'node:timers/promises';
 
 const [owner, repository] = (process.env.GITHUB_REPOSITORY ?? 'sanketmuchhala/one-router').split('/');
@@ -8,6 +8,11 @@ try { domain = (await readFile(new URL('../CNAME', import.meta.url), 'utf8')).tr
 catch (error) { if (error.code !== 'ENOENT') throw error; }
 const url = new URL(domain ? `https://${domain}/` : `https://${owner}.github.io/${repository}/`);
 console.log(`Checking published website at ${url}`);
+if (domain) {
+  const [nameservers, ipv6] = await Promise.allSettled([resolveNs(domain), resolve6(domain)]);
+  console.log(`Nameservers: ${nameservers.status === 'fulfilled' ? nameservers.value.join(', ') : nameservers.reason.code}`);
+  console.log(`IPv6: ${ipv6.status === 'fulfilled' ? ipv6.value.join(', ') : ipv6.reason.code}`);
+}
 for (let attempt = 1; attempt <= 5; attempt++) {
   try {
     const addresses = await resolve4(url.hostname);
