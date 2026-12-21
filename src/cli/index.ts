@@ -12,7 +12,7 @@ const HELP = `ONE ROUTER: Inference, intelligently routed.
 
 Usage:
   onerouter serve [--port N] [--host H] [--config FILE]   Start the router
-  onerouter models [--config FILE]                        List the free models it found, best first
+  onerouter models [--config FILE] [--json] [--demo]        Explore ranked free models (or offline demo)
   onerouter key create [NAME]                             Make an API key for a client (shown once)
   onerouter key list                                      List keys
   onerouter key revoke ID                                 Revoke a key
@@ -66,12 +66,22 @@ async function serve(args: string[]) {
 }
 
 async function models(args: string[]) {
-  const { providers } = loadConfig({ path: flag(args, 'config') });
-  const catalog = new Catalog(providers);
-  const statuses = await catalog.refresh();
+  const demo = args.includes('--demo');
+  const catalog = demo
+    ? await (await import('../tui/demo.js')).demoCatalog()
+    : new Catalog(loadConfig({ path: flag(args, 'config') }).providers);
+  const statuses = demo ? catalog.statuses() : await catalog.refresh();
   const health = new Health();
-  
-  if (flag(args, 'json') || !process.stdout.isTTY) {
+
+  if (args.includes('--json')) {
+    const rankings = Object.fromEntries(['chat', 'code'].map(mode => [mode,
+      rank(catalog.models(), profileTask([{ role: 'user', content: mode === 'chat' ? 'Hello' : 'Fix this code' }], mode === 'code'), health)]));
+    // Provider objects contain credentials. Emit only the public model fields.
+    console.log(JSON.stringify({ demo, providers: statuses, rankings }, (key, value) => key === 'provider' && value && typeof value === 'object' ? value.id : value, 2));
+    return;
+  }
+
+  if (!process.stdout.isTTY || !process.stdin.isTTY) {
     for (const status of statuses) {
       console.log(`${status.id.padEnd(12)} ${status.ok ? `${status.free} free of ${status.listed}` : `unavailable: ${status.error}`}`);
     }
@@ -83,7 +93,7 @@ async function models(args: string[]) {
   }
   
   const { startTui } = await import('../tui/index.js');
-  startTui(catalog, health, statuses);
+  startTui(catalog, health, statuses, demo);
 }
 
 function key(args: string[]) {

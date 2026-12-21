@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101612">
+  <meta name="description" content="One Router connects your AI tools to free and local models through one OpenAI- and Anthropic-compatible endpoint. Explore the terminal UI and get started.">
+  <meta property="og:title" content="One Router — Your models. One front door.">
+  <meta property="og:description" content="A local inference gateway. Automatic model selection, provider fallback, and a terminal that makes it all clear.">
+  <meta property="og:type" content="website">
+  <title>One Router — Your models. One front door.</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="header shell">
+  <a class="brand" href="#" aria-label="One Router home"><img src="./assets/mark.svg" width="28" height="28" alt=""> ONE ROUTER</a>
+  <nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#setup">Get started</a><a href="#providers">Providers</a></nav>
+  <a class="github" href="https://github.com/sanketmuchhala/one-router">GitHub</a>
+</header>
+<main id="main">
+  <section class="hero shell">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="small-rule"></span> INFERENCE, INTELLIGENTLY ROUTED</p>
+      <h1>Your models.<br><span>One front door.</span></h1>
+      <p class="lede">Bring your free and local models together. One Router finds a fit for each request and falls back when a provider hits its limit.</p>
+      <div class="hero-actions"><a class="button primary" href="#setup">Start routing</a><a class="text-link" href="#explore">Explore the interface</a></div>
+      <div class="install"><code id="install-command">npm i -g @sanketmuchhala1/onerouter</code><button type="button" class="copy icon-button" data-copy="install-command" aria-label="Copy install command">Copy</button></div>
+      <p class="hero-note">Open source · Runs on your machine · Node.js 22+</p>
+    </div>
+    <div class="route-art" aria-label="Your tools connect to One Router, which routes to cloud and local models">
+      <div class="art-top"><span class="micro">THE ROUTING LAYER</span><span class="micro">/ 01</span></div>
+      <div class="art-clients"><span>Your editor</span><span>Your agent</span><span>Your app</span></div>
+      <div class="art-connectors" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="router-node"><img src="./assets/mark.svg" width="39" height="39" alt=""><div><strong>ONE ROUTER</strong><span>localhost:4141/v1</span></div><span class="node-tag">AUTO</span></div>
+      <div class="art-path" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="art-targets"><div><span class="target-icon">⌁</span><strong>Cloud</strong><small>Free model catalogs</small></div><div><span class="target-icon">▧</span><strong>Local</strong><small>Ollama & LM Studio</small></div></div>
+      <div class="art-bottom"><span>OpenAI + Anthropic compatible</span><span class="mint">ONE ENDPOINT</span></div>
+    </div>
+  </section>
+  <div class="compat shell"><span class="micro">SPEAKS YOUR TOOLS’ LANGUAGE</span><span>OpenAI SDK</span><span>Anthropic SDK</span><span>Tool calling</span><span>Streaming</span><span>Local inference</span></div>
+  <section class="explore shell section" id="explore" aria-labelledby="explore-title">
+    <div class="section-heading"><div><p class="eyebrow">LESS GUESSWORK. MORE VISIBILITY.</p><h2 id="explore-title">A clear view of every route.</h2></div><p>Search models, compare capabilities, and see why a route ranks where it does. In your terminal.</p></div>
+    <div class="terminal" id="demo" tabindex="0" role="region" aria-label="Interactive terminal preview. Use arrow keys to select models, c for chat, a for agents.">
+      <div class="terminal-chrome"><div class="window-controls" aria-hidden="true"><i></i><i></i><i></i></div><span>onerouter models</span><span class="demo-badge">INTERACTIVE DEMO</span></div>
+      <div class="terminal-body">
+        <div class="terminal-header"><span class="terminal-brand">◈ ONE ROUTER <span>/ model explorer</span></span><button id="reset-demo" class="quiet-button" type="button">Reset demo</button></div>
+        <div class="metrics"><div><strong>3<span>/4</span></strong><span>providers reachable</span></div><div><strong>8</strong><span>sample models</span></div><div><strong id="eligible-count">8</strong><span>eligible for workload</span></div><div><strong id="excluded-count">0</strong><span>excluded</span></div></div>
+        <div class="terminal-toolbar"><div class="segmented" role="group" aria-label="Routing workload"><button type="button" data-mode="chat" aria-pressed="true">Chat <kbd>C</kbd></button><button type="button" data-mode="code" aria-pressed="false">Agent + tools <kbd>A</kbd></button></div><label class="search-label"><span aria-hidden="true">⌕</span><span class="sr-only">Search sample models</span><input id="model-search" type="search" placeholder="Search models…" autocomplete="off"></label></div>
+        <div class="terminal-main"><aside class="provider-panel"><span class="micro">PROVIDERS</span><div id="provider-filters" role="group" aria-label="Filter by provider"></div><p>Sample catalogs.<br>No keys required.</p></aside><div class="model-panel"><div class="table-heading"><span>MODEL / PROVIDER</span><span>CONTEXT</span><span>TOOLS</span></div><div id="model-list"></div><p id="empty-results" hidden>No matching models. Try another search or provider.</p></div></div>
+        <div class="route-details" aria-live="polite" aria-atomic="true"><div class="details-title"><span class="micro">ROUTE INSPECTOR</span><span id="route-price">zero-price</span></div><h3 id="route-name"></h3><p id="route-reason"></p><div id="route-capabilities" class="capabilities"></div></div>
+        <div class="terminal-footer"><span><kbd>↑</kbd><kbd>↓</kbd> select <span class="footer-shortcuts">· <kbd>C</kbd> chat · <kbd>A</kbd> agent</span></span><span id="result-count" aria-live="polite"></span></div>
+      </div>
+    </div>
+    <p class="demo-caption">An interactive preview with illustrative models, availability, and rankings. Your local TUI discovers your own providers. <code>onerouter models --demo</code> opens an offline terminal demo.</p>
+    <div class="feature-row"><article><span class="feature-symbol" aria-hidden="true">⌘</span><h3>Made for the keyboard.</h3><p>Search with <kbd>/</kbd>, browse with arrow keys, cycle providers with <kbd>P</kbd>. Refresh on demand or let the catalog update every minute.</p></article><article><span class="feature-symbol" aria-hidden="true">≋</span><h3>The reason, alongside the route.</h3><p>Inspect context, tool support, and ranking signals. Switch between chat and agent workloads to see which models qualify.</p></article><article><span class="feature-symbol" aria-hidden="true">◇</span><h3>One interface. Your infrastructure.</h3><p>Connect cloud catalogs and local servers. Keep your clients on the same endpoint while the gateway handles provider fallback.</p></article></div>
+  </section>
+  <section class="setup-section" id="setup" aria-labelledby="setup-title"><div class="shell setup-layout">
+    <div class="setup-copy"><p class="eyebrow">FROM INSTALL TO FIRST RESPONSE</p><h2 id="setup-title">Meet your new<br>localhost.</h2><p>Install the gateway, add a provider, and point your tools at a single address.</p><div class="endpoint"><span class="micro">YOUR BASE URL</span><code>http://127.0.0.1:4141/v1</code></div><a class="text-link" href="https://github.com/sanketmuchhala/one-router#readme">Read the full documentation</a></div>
+    <div class="setup-steps">
+      <article class="step"><div class="step-heading"><span class="step-number">1</span><h3>Install and configure</h3></div><p>Create a configuration file, then add your provider keys.</p><div class="code-block"><button type="button" class="copy" data-copy="setup-install">Copy</button><pre id="setup-install"><code>npm install -g @sanketmuchhala1/onerouter
+onerouter init</code></pre></div><p class="step-note">Edit <code>~/.onerouter/config.json</code>. Enable the providers you use and export the environment variables named in the file. Free-tier providers need <code>billing: "none"</code> on accounts without billing.</p><details><summary>See an example provider configuration</summary><div class="code-block"><button type="button" class="copy" data-copy="config-code">Copy</button><pre id="config-code"><code>{
+  "providers": [
+    {
+      "id": "openrouter",
+      "kind": "openrouter",
+      "apiKey": "env:OPENROUTER_API_KEY"
+    },
+    {
+      "id": "ollama",
+      "kind": "ollama",
+      "baseURL": "http://127.0.0.1:11434"
+    }
+  ]
+}</code></pre></div><p>For local-only routing, keep just the Ollama entry. Ollama must be running with at least one model pulled.</p></details></article>
+      <article class="step"><div class="step-heading"><span class="step-number">2</span><h3>Start the gateway</h3></div><p>Generate a client key and save it, then start your router.</p><div class="code-block"><button type="button" class="copy" data-copy="setup-serve">Copy</button><pre id="setup-serve"><code>onerouter key create my-app
+onerouter serve
+
+# In another terminal
+onerouter models</code></pre></div><p class="step-note">The generated <code>fr_…</code> key is shown once. The TUI explores the model catalog; gateway requests run in the server process.</p></article>
+      <article class="step"><div class="step-heading"><span class="step-number">3</span><h3>Make your first request</h3></div><p>Choose your client. Use your generated key and let <code>onerouter/auto</code> pick a model.</p><div class="client-tabs" role="group" aria-label="Client code language"><button type="button" data-client="curl" aria-pressed="true">cURL</button><button type="button" data-client="python" aria-pressed="false">Python</button><button type="button" data-client="javascript" aria-pressed="false">JavaScript</button><button type="button" data-client="anthropic" aria-pressed="false">Anthropic</button></div><div class="code-block client-code"><button type="button" class="copy" data-copy="client-code">Copy</button><pre id="client-code"><code></code></pre></div><p class="step-note" id="client-note"></p></article>
+    </div>
+  </div></section>
+  <section class="shell section" id="providers" aria-labelledby="providers-title"><div class="section-heading"><div><p class="eyebrow">CLOUD WHEN YOU NEED IT. LOCAL WHEN YOU WANT IT.</p><h2 id="providers-title">Bring what you already use.</h2></div><p>Provider adapters are built in. Model eligibility depends on the catalog and your account’s billing configuration.</p></div>
+    <div class="provider-table-wrap"><table class="provider-table"><thead><tr><th scope="col">Provider</th><th scope="col">Connection</th><th scope="col">How models qualify</th></tr></thead><tbody><tr><th scope="row">OpenRouter</th><td><code>OPENROUTER_API_KEY</code></td><td>Catalog reports zero input and output prices</td></tr><tr><th scope="row">Groq · Cerebras</th><td>Provider API key</td><td>Account configured with <code>billing: "none"</code></td></tr><tr><th scope="row">Gemini · Mistral · SambaNova</th><td>Provider API key</td><td>Account configured with <code>billing: "none"</code></td></tr><tr><th scope="row">Hugging Face</th><td><code>HF_TOKEN</code></td><td>Catalog reports zero-price inference</td></tr><tr><th scope="row">Ollama · LM Studio</th><td>Local server address</td><td>Models available on your machine</td></tr><tr><th scope="row">OpenAI-compatible</th><td>Custom base URL</td><td>Local endpoint or explicit no-billing configuration</td></tr></tbody></table></div><p class="table-note">Free API eligibility does not remove provider quotas or local hardware costs. Hosted accounts with paid or unknown billing are excluded unless the catalog confirms zero pricing.</p>
+  </section>
+  <section class="shell faq-section" aria-labelledby="faq-title"><div><p class="eyebrow">A FEW USEFUL DETAILS</p><h2 id="faq-title">Before you route.</h2></div><div class="faqs"><details><summary>What happens when a provider is rate limited?</summary><p>For automatic routes, One Router tries another eligible model before any answer has been sent. Failed models or accounts enter a cooldown. Once a model starts answering, the router keeps that response with that model.</p></details><details><summary>Does my prompt stay on my machine?</summary><p>The gateway runs locally. Prompts go to the provider selected for the request. Use a configuration containing only local providers when your prompts must remain on your machine.</p></details><details><summary>Can I choose a specific model?</summary><p>Yes. Use a model reference from <code>onerouter models</code> or <code>GET /v1/models</code>. Explicitly selected models do not fall back to other models.</p></details><details><summary>Is this website a hosted inference service?</summary><p>This is the project website and an interactive demo. Install One Router to run your own gateway. No API keys or prompts are sent from this site.</p></details></div></section>
+  <section class="closing shell"><img src="./assets/mark.svg" width="46" height="46" alt=""><h2>One endpoint.<br>Room to build.</h2><a class="button primary" href="#setup">Get started with One Router</a></section>
+</main>
+<footer class="shell footer"><a class="brand" href="#"><img src="./assets/mark.svg" width="22" height="22" alt="">ONE ROUTER</a><span>Built by Sanket Muchhala · MIT licensed</span><a href="https://github.com/sanketmuchhala/one-router">Source on GitHub</a></footer>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

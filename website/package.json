@@ -1,0 +1,7 @@
+{
+  "name": "one-router-website",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test checks/smoke.mjs" },
+  "devDependencies": { "playwright": "1.61.1" }
+}

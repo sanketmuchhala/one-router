@@ -1,0 +1,57 @@
+name: Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check website JavaScript
+        run: node --check website/app.js
+      - name: Install browser checks
+        run: npm ci --prefix website --ignore-scripts
+      - name: Install Chromium
+        working-directory: website
+        run: npx playwright install --with-deps chromium
+      - name: Check interactions and responsive layouts
+        run: npm test --prefix website
+      - name: Save website previews
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-previews
+          path: website/artifacts/
+          if-no-files-found: ignore
+      - name: Prepare static files
+        run: node scripts/prepare-site.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4

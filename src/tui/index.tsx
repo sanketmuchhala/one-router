@@ -1,159 +1,165 @@
-import React, { useState, useEffect } from 'react';
-import { render, Box, Text, useInput, Spacer } from 'ink';
-import { Catalog, ProviderStatus } from '../providers/catalog.js';
-import { Health, profileTask, rank, Ranked } from '../routing/rank.js';
+import React, { useEffect, useRef, useState } from 'react';
+import { render, Box, Text, useApp, useInput, useStdout } from 'ink';
+import type { Catalog, ProviderStatus } from '../providers/catalog.js';
+import { Health, profileTask, rank } from '../routing/rank.js';
 
-interface TUIProps {
+const mint = '#a7e8bf';
+const muted = '#8c9691';
+const line = '#39423d';
+const clean = (text: string) => text.replace(/[\x00-\x1f\x7f-\x9f]/g, ' ');
+const context = (n?: number) => n ? `${Math.round(n / 1024)}k` : 'unknown';
+const capability = (value: boolean | null) => value === null ? 'unknown' : value ? 'yes' : 'no';
+
+interface Props {
   catalog: Catalog;
   health: Health;
   initialStatuses: ProviderStatus[];
-  telemetry?: any;
+  demo?: boolean;
 }
 
-const Header = () => (
-  <Box flexDirection="row" width="100%" marginBottom={1}>
-    <Box flexGrow={1} backgroundColor="blue" paddingX={2}>
-      <Text bold color="white">▲ ONE ROUTER</Text>
-    </Box>
-    <Box backgroundColor="cyan" paddingX={2}>
-      <Text color="black" bold>Inference Control Plane</Text>
-    </Box>
-  </Box>
-);
-
-const MetricsRow = ({ statuses, telemetry }: { statuses: ProviderStatus[], telemetry?: any }) => {
-  const healthyCount = statuses.filter(s => s.ok).length;
-  const isAllHealthy = healthyCount === statuses.length;
-  
-  return (
-    <Box flexDirection="row" width="100%" marginBottom={1} justifyContent="space-between">
-      <Box borderStyle="round" borderColor={isAllHealthy ? "green" : "yellow"} paddingX={2} flexGrow={1} marginRight={1}>
-        <Text color="gray">HEALTH  </Text>
-        <Text bold color={isAllHealthy ? "green" : "yellow"}>{healthyCount}/{statuses.length} ONLINE</Text>
-      </Box>
-      <Box borderStyle="round" borderColor="gray" paddingX={2} flexGrow={1} marginRight={1}>
-        <Text color="gray">RPS  </Text>
-        <Text bold color="white">{telemetry ? telemetry.getMetrics().rps.toFixed(1) : "0.0"}</Text>
-      </Box>
-      <Box borderStyle="round" borderColor="gray" paddingX={2} flexGrow={1} marginRight={1}>
-        <Text color="gray">P95  </Text>
-        <Text bold color="white">{telemetry ? telemetry.getMetrics().p95.toFixed(0) : 0}<Text color="gray">ms</Text></Text>
-      </Box>
-      <Box borderStyle="round" borderColor="gray" paddingX={2} flexGrow={1}>
-        <Text color="gray">SAVED  </Text>
-        <Text bold color="green">${telemetry ? telemetry.getMetrics().saved.toFixed(2) : "0.00"}</Text>
-      </Box>
-    </Box>
-  );
-};
-
-const Dashboard = ({ statuses, models, selectedIndex }: { statuses: ProviderStatus[], models: Ranked[], selectedIndex: number }) => {
-  const visibleModels = models.slice(0, 15);
-  
-  return (
-    <Box flexDirection="row" width="100%" marginBottom={1}>
-      {/* Providers Column */}
-      <Box width="30%" flexDirection="column" borderStyle="round" borderColor="gray" paddingX={1} marginRight={1}>
-        <Box marginBottom={1} paddingBottom={1} borderBottom={false}>
-          <Text bold color="blue">● PROVIDERS</Text>
-        </Box>
-        {statuses.map(status => (
-          <Box key={status.id} justifyContent="space-between" marginBottom={0}>
-            <Text color="white">{status.id}</Text>
-            <Text color={status.ok ? 'green' : 'red'}>{status.ok ? 'ONLINE' : 'ERROR'}</Text>
-          </Box>
-        ))}
-      </Box>
-
-      {/* Models/Routes Column */}
-      <Box width="70%" flexDirection="column" borderStyle="round" borderColor="gray" paddingX={1}>
-        <Box marginBottom={1}>
-          <Text bold color="cyan">◆ LIVE ROUTES</Text>
-          <Text color="gray"> (Ranked Best to Worst)</Text>
-        </Box>
-        {visibleModels.map((m, i) => {
-          const isSelected = i === selectedIndex;
-          const bg = isSelected ? 'blue' : undefined;
-          const fg = isSelected ? 'white' : 'white';
-          const reasonFg = isSelected ? 'cyan' : 'gray';
-          
-          return (
-            <Box key={m.model.ref} backgroundColor={bg} justifyContent="space-between" paddingX={isSelected ? 1 : 0}>
-              <Text color={fg} bold={isSelected} wrap="truncate-end">
-                {isSelected ? '› ' : '  '}
-                {m.model.ref.length > 40 ? m.model.ref.slice(0, 38) + '…' : m.model.ref}
-              </Text>
-              <Text color={reasonFg}>
-                {m.why[0] || 'balanced'}
-              </Text>
-            </Box>
-          );
-        })}
-      </Box>
-    </Box>
-  );
-};
-
-const Traces = () => (
-  <Box flexDirection="column" borderStyle="round" borderColor="gray" paddingX={1}>
-    <Box marginBottom={1}>
-      <Text bold color="magenta">◒ RECENT TRACES</Text>
-    </Box>
-    <Box justifyContent="space-between">
-      <Text color="gray">  Waiting for incoming inference requests...</Text>
-    </Box>
-  </Box>
-);
-
-const TUI: React.FC<TUIProps> = ({ catalog, health, initialStatuses }) => {
-  const [taskMode, setTaskMode] = useState<'chat' | 'code'>('chat');
-  const [models, setModels] = useState<Ranked[]>([]);
+export function Dashboard({ catalog, health, initialStatuses, demo = false }: Props) {
+  const { exit } = useApp();
+  const { stdout } = useStdout();
+  const [size, setSize] = useState({ columns: stdout.columns || 100, rows: stdout.rows || 32 });
+  const [mode, setMode] = useState<'chat' | 'code'>('chat');
   const [statuses, setStatuses] = useState(initialStatuses);
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  
-  const refreshRankings = () => {
-    const task = taskMode === 'chat' 
-      ? profileTask([{ role: 'user', content: 'Explain this' }], false)
-      : profileTask([{ role: 'user', content: 'Fix it' }], true);
-    
-    const { ranked } = rank(catalog.models(), task, health);
-    setModels(ranked);
-  };
-  
+  const [selection, setSelection] = useState(0);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [provider, setProvider] = useState('all');
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [help, setHelp] = useState(false);
+  const [updated, setUpdated] = useState(new Date());
+  const busy = useRef(false);
+  const alive = useRef(true);
+
   useEffect(() => {
-    refreshRankings();
-  }, [taskMode, catalog]);
+    const resize = () => setSize({ columns: stdout.columns || 100, rows: stdout.rows || 32 });
+    stdout.on('resize', resize);
+    return () => { stdout.off('resize', resize); };
+  }, [stdout]);
+
+  async function refresh() {
+    if (busy.current) return;
+    busy.current = true;
+    setRefreshing(true);
+    try {
+      const next = await catalog.refresh();
+      if (alive.current) { setStatuses(next); setUpdated(new Date()); setError(''); }
+    } catch {
+      if (alive.current) setError('Refresh failed. Press r to try again.');
+    } finally {
+      busy.current = false;
+      if (alive.current) setRefreshing(false);
+    }
+  }
+
+  useEffect(() => {
+    alive.current = true;
+    const timer = setInterval(() => { void refresh(); }, 60_000);
+    return () => { alive.current = false; clearInterval(timer); };
+  }, [catalog]);
+
+  const task = profileTask([{ role: 'user', content: mode === 'chat' ? 'Hello' : 'Fix this code' }], mode === 'code');
+  const ranking = rank(catalog.models(), task, health);
+  const models = ranking.ranked.filter(({ model }) =>
+    (provider === 'all' || model.provider.id === provider) && model.ref.toLowerCase().includes(query.toLowerCase()));
+  const index = Math.min(selection, Math.max(0, models.length - 1));
+  const selected = models[index];
+  const compact = size.columns < 90;
+  const short = size.rows < 27;
+  const pageSize = Math.max(1, size.rows - (short ? 16 : 23));
+  const start = Math.floor(index / pageSize) * pageSize;
+  const visible = models.slice(start, start + pageSize);
+  const ready = statuses.filter(s => s.ok).length;
+  const excluded = Object.values(ranking.excluded).reduce((sum, count) => sum + count, 0);
+
+  useEffect(() => { setSelection(0); }, [mode, query, provider]);
 
   useInput((input, key) => {
-    if (input === 'c') setTaskMode('chat');
-    if (input === 'a') setTaskMode('code');
-    if (input === 'q' || key.escape) process.exit(0);
-
-    const visibleModels = models.slice(0, 15);
-    if (key.upArrow) {
-      setSelectedIndex(Math.max(0, selectedIndex - 1));
+    if (key.ctrl && input === 'c') { exit(); return; }
+    if (searching) {
+      if (key.escape) { setSearching(false); setQuery(''); }
+      else if (key.return) setSearching(false);
+      else if (key.backspace || key.delete) setQuery(q => q.slice(0, -1));
+      else if (input && !key.ctrl && !key.meta && !key.upArrow && !key.downArrow) setQuery(q => (q + input).slice(0, 100));
+      return;
     }
-    if (key.downArrow) {
-      setSelectedIndex(Math.min(visibleModels.length - 1, selectedIndex + 1));
+    if (input === 'q') exit();
+    else if (key.escape) { setQuery(''); setHelp(false); }
+    else if (input === '/') setSearching(true);
+    else if (input === 'c') setMode('chat');
+    else if (input === 'a') setMode('code');
+    else if (input === 'r') void refresh();
+    else if (input === '?') setHelp(v => !v);
+    else if (input === 'p') {
+      const ids = ['all', ...statuses.map(s => s.id)];
+      setProvider(ids[(ids.indexOf(provider) + 1) % ids.length]);
     }
+    else if (key.upArrow || input === 'k') setSelection(Math.max(0, index - 1));
+    else if (key.downArrow || input === 'j') setSelection(Math.min(Math.max(0, models.length - 1), index + 1));
+    else if (key.pageDown) setSelection(Math.min(Math.max(0, models.length - 1), index + pageSize));
+    else if (key.pageUp) setSelection(Math.max(0, index - pageSize));
   });
 
-  return (
-    <Box flexDirection="column" padding={1} width={100}>
-      <Header />
-      <MetricsRow statuses={statuses} telemetry={undefined} />
-      <Dashboard statuses={statuses} models={models} selectedIndex={selectedIndex} />
-      <Traces />
-      <Box marginTop={1} justifyContent="center" flexDirection="row">
-        <Text color="gray">MODE: </Text>
-        <Text color={taskMode === 'chat' ? "cyan" : "gray"} bold={taskMode === 'chat'}>[C]hat Routes  </Text>
-        <Text color={taskMode === 'code' ? "cyan" : "gray"} bold={taskMode === 'code'}>[A]gent Routes  </Text>
-        <Text color="gray">   CONTROLS: [↑↓] Navigate   [Q]uit</Text>
+  if (size.columns < 48 || size.rows < 19) return <Box flexDirection="column">
+    <Text bold color={mint}>ONE ROUTER</Text>
+    <Text>Resize to at least 48 columns × 19 rows.</Text>
+    <Text color={muted}>q quit · r refresh · {ready}/{statuses.length} providers reachable</Text>
+  </Box>;
+
+  return <Box flexDirection="column" width={size.columns} paddingX={1}>
+    <Box justifyContent="space-between" marginBottom={short ? 0 : 1}>
+      <Text bold color={mint}>◈ ONE ROUTER {size.columns >= 70 && <Text color={muted}>/ model explorer</Text>}</Text>
+      <Text color={muted}>{demo ? 'DEMO' : 'LOCAL'} · {refreshing ? 'refreshing…' : updated.toLocaleTimeString([], { hour12: false })}</Text>
+    </Box>
+    <Box borderStyle="round" borderColor={line} paddingX={1} justifyContent="space-between">
+      <Text><Text color={mint} bold>{ready}/{statuses.length}</Text><Text color={muted}> providers</Text></Text>
+      <Text><Text color="white" bold>{catalog.models().length}</Text><Text color={muted}> free models</Text></Text>
+      <Text><Text color="white" bold>{ranking.ranked.length}</Text><Text color={muted}> eligible</Text></Text>
+      {!compact && <Text><Text color={excluded ? 'yellow' : muted}>{excluded}</Text><Text color={muted}> excluded</Text></Text>}
+    </Box>
+    <Box marginY={short ? 0 : 1} gap={2}>
+      <Text color={mode === 'chat' ? mint : muted} bold={mode === 'chat'}>[c] Chat</Text>
+      <Text color={mode === 'code' ? mint : muted} bold={mode === 'code'}>[a] Agent + tools</Text>
+      <Text color={muted}>[p] {clean(provider)}</Text>
+    </Box>
+    <Box flexDirection="row">
+      {!compact && <Box width={25} flexDirection="column" borderStyle="round" borderColor={line} paddingX={1} marginRight={1}>
+        <Text bold color={muted}>PROVIDERS</Text>
+        {statuses.slice(0, pageSize).map(s => <Box key={s.id} justifyContent="space-between">
+          <Text color={s.ok ? 'white' : 'yellow'} wrap="truncate-end">{s.ok ? '●' : '○'} {clean(s.id)}</Text>
+          <Text color={muted}>{s.free}</Text>
+        </Box>)}
+        {statuses.length > pageSize && <Text color={muted}>+{statuses.length - pageSize} more · p filter</Text>}
+      </Box>}
+      <Box flexGrow={1} flexDirection="column" borderStyle="round" borderColor={line} paddingX={1}>
+        <Box justifyContent="space-between">
+          <Text color={muted} bold>RANKED MODELS</Text>
+          <Text color={muted}>{models.length ? `${start + 1}–${Math.min(start + pageSize, models.length)} / ${models.length}` : '0 results'}</Text>
+        </Box>
+        {visible.map((entry, offset) => <Box key={entry.model.ref} backgroundColor={start + offset === index ? '#263c30' : undefined}>
+          <Box width={7}><Text color={start + offset === index ? mint : muted}>{start + offset === index ? '›' : ' '} {start + offset + 1}</Text></Box>
+          <Box flexGrow={1} flexShrink={1}><Text color={start + offset === index ? mint : 'white'} bold={start + offset === index} wrap="truncate-end">{clean(entry.model.ref)}</Text></Box>
+          {!compact && <Box width={9} justifyContent="flex-end"><Text color={muted}>{context(entry.model.contextLength)}</Text></Box>}
+        </Box>)}
+        {!models.length && <Text color="yellow">{catalog.models().length ? 'No matching routes. Clear search or change mode/provider.' : 'No free models. Configure a provider, then press r.'}</Text>}
       </Box>
     </Box>
-  );
-};
+    <Box marginTop={short ? 0 : 1}><Text color={searching ? mint : muted} wrap="truncate-end">/ {query || (searching ? 'type to filter…' : 'Search models')} {searching ? '▏  Enter apply · Esc clear' : ''}</Text></Box>
+    {!short && <Box flexDirection="column" borderStyle="round" borderColor={line} paddingX={1}>
+      <Text color={mint} bold wrap="truncate-end">{selected ? clean(selected.model.ref) : 'ROUTE DETAILS'}</Text>
+      <Text color={muted} wrap="truncate-end">{selected ? `Context ${context(selected.model.contextLength)} · Tools ${capability(selected.model.capabilities.tools)} · Vision ${capability(selected.model.capabilities.vision)} · ${selected.model.price}` : 'Select a model to inspect its capabilities.'}</Text>
+      <Text wrap="truncate-end">{selected ? clean(selected.why.join(' · ') || 'Balanced default ranking') : 'onerouter init · configure providers · onerouter models'}</Text>
+      <Text color={muted} wrap="truncate-end">{Object.entries(ranking.excluded).map(([reason, count]) => `${count} ${reason}`).join(' · ') || 'Ranking is an estimate for this workload, not a benchmark.'}</Text>
+    </Box>}
+    <Text color={statuses.some(s => !s.ok) ? 'yellow' : muted} wrap="truncate-end">{error || statuses.filter(s => !s.ok).map(s => `${clean(s.id)}: ${clean(s.error ?? 'unavailable')}`).join(' · ') || (demo ? 'Sample catalog · no provider credentials or network required.' : 'Catalog checks every 60s · request telemetry belongs to the separate server process.')}</Text>
+    <Box marginTop={short ? 0 : 1}><Text color={muted} wrap="truncate-end">↑↓ select · / search · p provider · r refresh · ? help · q quit</Text></Box>
+    {help && <Text color={mint} wrap="truncate-end">c chat · a agent · j/k navigate · PgUp/PgDn page · Enter finish search · Esc clear</Text>}
+  </Box>;
+}
 
-export function startTui(catalog: Catalog, health: Health, statuses: ProviderStatus[]) {
-  render(<TUI catalog={catalog} health={health} initialStatuses={statuses} />);
+export function startTui(catalog: Catalog, health: Health, statuses: ProviderStatus[], demo = false) {
+  return render(<Dashboard catalog={catalog} health={health} initialStatuses={statuses} demo={demo} />, { alternateScreen: true, incrementalRendering: true });
 }
