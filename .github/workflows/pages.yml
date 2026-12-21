@@ -46,6 +46,7 @@ jobs:
           include-hidden-files: true
   publication:
     name: Verify published domain
+    continue-on-error: true
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:

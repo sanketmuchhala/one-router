@@ -35,5 +35,5 @@ for (let attempt = 1; attempt <= 5; attempt++) {
     if (attempt < 5) await setTimeout(10_000);
   }
 }
-console.error('Public website is not ready. Check GitHub Pages settings, DNS and the HTTPS certificate.');
+console.error('Public website could not be verified automatically. Open the published URL in a browser; inspect Pages, DNS and HTTPS settings if it also fails there.');
 process.exitCode = 1;
