@@ -44,3 +44,15 @@ jobs:
           name: website-static
           path: _site
           include-hidden-files: true
+  publication:
+    name: Verify published domain
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify DNS, HTTPS and published content
+        run: node scripts/verify-site.mjs
