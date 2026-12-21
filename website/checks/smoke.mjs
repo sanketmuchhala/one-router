@@ -16,10 +16,11 @@ async function pageAt(width) {
   await page.route('https://example.test/one-router/**', async route => {
     const path = new URL(route.request().url()).pathname.replace('/one-router/', '') || 'index.html';
     const file = new URL(path, root);
-    const type = path.endsWith('.css') ? 'text/css' : path.endsWith('.js') ? 'text/javascript' : path.endsWith('.svg') ? 'image/svg+xml' : 'text/html';
+    const type = path.endsWith('.css') ? 'text/css' : path.endsWith('.js') ? 'text/javascript' : path.endsWith('.svg') ? 'image/svg+xml' : path.endsWith('.woff2') ? 'font/woff2' : 'text/html';
     await route.fulfill({ body: await readFile(file), contentType: type });
   });
   await page.goto('https://example.test/one-router/');
+  await page.evaluate(() => document.fonts.ready);
   return { page, errors };
 }
 
