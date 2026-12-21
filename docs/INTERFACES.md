@@ -34,6 +34,6 @@ Browser checks cover filtering and empty states, workload exclusions, route insp
 
 The repository’s `Website` workflow runs on pushes to `main` and manual dispatch. It validates the website, saves screenshots, and packages the public files into a `website-static` artifact.
 
-GitHub Pages publishes directly from **Settings → Pages → Source → Deploy from a branch → main → /(root)**. The root `index.html` is the entry page, and `.nojekyll` disables Jekyll processing. GitHub’s native `pages build and deployment` workflow handles publication after each push. Preserve the owner’s custom domain in `CNAME`; DNS must point that domain to GitHub Pages.
+GitHub Pages publishes directly from **Settings → Pages → Source → Deploy from a branch → main → /(root)**. The root `index.html` is the entry page, and `.nojekyll` disables Jekyll processing. GitHub’s native `pages build and deployment` workflow handles publication after each push. No custom domain is required. The site uses `https://sanketmuchhala.github.io/one-router/`.
 
-Relative asset paths support both the configured `one-router.dev` domain and project subpaths. `scripts/prepare-site.mjs` creates a standalone `_site/` package containing only the public page and its assets. No provider credentials belong in the public site.
+Relative asset paths support the `/one-router/` project subpath. `scripts/prepare-site.mjs` creates a standalone `_site/` package containing only the public page and its assets. No provider credentials belong in the public site. The Website workflow also checks the published URL over HTTPS and confirms that it serves the One Router page.

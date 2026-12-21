@@ -2,8 +2,11 @@ import { readFile } from 'node:fs/promises';
 import { resolve4 } from 'node:dns/promises';
 import { setTimeout } from 'node:timers/promises';
 
-const domain = (await readFile(new URL('../CNAME', import.meta.url), 'utf8')).trim();
-const url = new URL(`https://${domain}/`);
+const [owner, repository] = (process.env.GITHUB_REPOSITORY ?? 'sanketmuchhala/one-router').split('/');
+let domain;
+try { domain = (await readFile(new URL('../CNAME', import.meta.url), 'utf8')).trim(); }
+catch (error) { if (error.code !== 'ENOENT') throw error; }
+const url = new URL(domain ? `https://${domain}/` : `https://${owner}.github.io/${repository}/`);
 console.log(`Checking published website at ${url}`);
 for (let attempt = 1; attempt <= 5; attempt++) {
   try {
@@ -22,5 +25,5 @@ for (let attempt = 1; attempt <= 5; attempt++) {
     if (attempt < 5) await setTimeout(10_000);
   }
 }
-console.error('Public website is not ready. Check the domain DNS and GitHub Pages HTTPS certificate.');
+console.error('Public website is not ready. Check GitHub Pages settings, DNS and the HTTPS certificate.');
 process.exitCode = 1;
