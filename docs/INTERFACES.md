@@ -14,14 +14,14 @@ Traffic, latency, and cost savings are not displayed because the explorer runs s
 
 ## Website
 
-`website/` contains a responsive project page with a browser-based explorer preview, provider eligibility reference, and setup instructions with cURL, Python, JavaScript, and Anthropic examples. All preview models, availability, and rankings are illustrative. The page makes no inference requests and never asks for credentials.
+The root `index.html` and assets in `website/` provide a responsive project page with a browser-based explorer preview, provider eligibility reference, and setup instructions with cURL, Python, JavaScript, and Anthropic examples. All preview models, availability, and rankings are illustrative. The page makes no inference requests and never asks for credentials.
 
 The preview supports workload changes, provider filters, model search, keyboard selection, route details, and reset. Copy buttons use the browser clipboard when available and otherwise select the text for manual copying. Navigation and FAQ disclosures work without JavaScript; interactive examples require JavaScript.
 
 ### Preview and check
 
 ```sh
-python3 -m http.server 8000 --directory website
+python3 -m http.server 8000
 npm ci --prefix website
 cd website
 npx playwright install chromium
@@ -32,6 +32,8 @@ Browser checks cover filtering and empty states, workload exclusions, route insp
 
 ### Publish to GitHub Pages
 
-The repository’s `Website` workflow runs on pushes to `main` and manual dispatch. It validates the website, packages only `index.html`, `app.js`, `styles.css`, `assets/`, and `.nojekyll`, then deploys through the official Pages actions. No provider credentials belong in the public site.
+The repository’s `Website` workflow runs on pushes to `main` and manual dispatch. It validates the website, saves screenshots, and packages the public files into a `website-static` artifact.
 
-The owner must enable **Settings → Pages → Build and deployment → Source → GitHub Actions** once. Then rerun the Website workflow if the first deployment failed while Pages was disabled. The deployment job reports the actual published URL. Relative asset paths work at `/one-router/` and under an inherited custom domain.
+GitHub Pages publishes directly from **Settings → Pages → Source → Deploy from a branch → main → /(root)**. The root `index.html` is the entry page, and `.nojekyll` disables Jekyll processing. GitHub’s native `pages build and deployment` workflow handles publication after each push. Preserve the owner’s custom domain in `CNAME`; DNS must point that domain to GitHub Pages.
+
+Relative asset paths support both the configured `one-router.dev` domain and project subpaths. `scripts/prepare-site.mjs` creates a standalone `_site/` package containing only the public page and its assets. No provider credentials belong in the public site.

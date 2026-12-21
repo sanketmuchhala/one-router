@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: false
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -38,20 +38,9 @@ jobs:
           if-no-files-found: ignore
       - name: Prepare static files
         run: node scripts/prepare-site.mjs
-      - uses: actions/upload-pages-artifact@v4
+      - name: Save static website package
+        uses: actions/upload-artifact@v4
         with:
+          name: website-static
           path: _site
-  deploy:
-    needs: check
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@v5
-      - name: Deploy website
-        id: deployment
-        uses: actions/deploy-pages@v4
+          include-hidden-files: true

@@ -4,7 +4,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
-const root = new URL('../', import.meta.url);
+const root = new URL('../../', import.meta.url);
 const browser = await chromium.launch();
 after(() => browser.close());
 

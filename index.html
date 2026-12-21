@@ -9,14 +9,14 @@
   <meta property="og:description" content="A local inference gateway. Automatic model selection, provider fallback, and a terminal that makes it all clear.">
   <meta property="og:type" content="website">
   <title>One Router — Your models. One front door.</title>
-  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <link rel="icon" href="./website/assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./website/styles.css">
+  <script src="./website/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="header shell">
-  <a class="brand" href="#" aria-label="One Router home"><img src="./assets/mark.svg" width="28" height="28" alt=""> ONE ROUTER</a>
+  <a class="brand" href="#" aria-label="One Router home"><img src="./website/assets/mark.svg" width="28" height="28" alt=""> ONE ROUTER</a>
   <nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#setup">Get started</a><a href="#providers">Providers</a></nav>
   <a class="github" href="https://github.com/sanketmuchhala/one-router">GitHub</a>
 </header>
@@ -34,7 +34,7 @@
       <div class="art-top"><span class="micro">THE ROUTING LAYER</span><span class="micro">/ 01</span></div>
       <div class="art-clients"><span>Your editor</span><span>Your agent</span><span>Your app</span></div>
       <div class="art-connectors" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="router-node"><img src="./assets/mark.svg" width="39" height="39" alt=""><div><strong>ONE ROUTER</strong><span>localhost:4141/v1</span></div><span class="node-tag">AUTO</span></div>
+      <div class="router-node"><img src="./website/assets/mark.svg" width="39" height="39" alt=""><div><strong>ONE ROUTER</strong><span>localhost:4141/v1</span></div><span class="node-tag">AUTO</span></div>
       <div class="art-path" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="art-targets"><div><span class="target-icon">⌁</span><strong>Cloud</strong><small>Free model catalogs</small></div><div><span class="target-icon">▧</span><strong>Local</strong><small>Ollama & LM Studio</small></div></div>
       <div class="art-bottom"><span>OpenAI + Anthropic compatible</span><span class="mint">ONE ENDPOINT</span></div>
@@ -87,9 +87,9 @@ onerouter models</code></pre></div><p class="step-note">The generated <code>fr_�
     <div class="provider-table-wrap"><table class="provider-table"><thead><tr><th scope="col">Provider</th><th scope="col">Connection</th><th scope="col">How models qualify</th></tr></thead><tbody><tr><th scope="row">OpenRouter</th><td><code>OPENROUTER_API_KEY</code></td><td>Catalog reports zero input and output prices</td></tr><tr><th scope="row">Groq · Cerebras</th><td>Provider API key</td><td>Account configured with <code>billing: "none"</code></td></tr><tr><th scope="row">Gemini · Mistral · SambaNova</th><td>Provider API key</td><td>Account configured with <code>billing: "none"</code></td></tr><tr><th scope="row">Hugging Face</th><td><code>HF_TOKEN</code></td><td>Catalog reports zero-price inference</td></tr><tr><th scope="row">Ollama · LM Studio</th><td>Local server address</td><td>Models available on your machine</td></tr><tr><th scope="row">OpenAI-compatible</th><td>Custom base URL</td><td>Local endpoint or explicit no-billing configuration</td></tr></tbody></table></div><p class="table-note">Free API eligibility does not remove provider quotas or local hardware costs. Hosted accounts with paid or unknown billing are excluded unless the catalog confirms zero pricing.</p>
   </section>
   <section class="shell faq-section" aria-labelledby="faq-title"><div><p class="eyebrow">A FEW USEFUL DETAILS</p><h2 id="faq-title">Before you route.</h2></div><div class="faqs"><details><summary>What happens when a provider is rate limited?</summary><p>For automatic routes, One Router tries another eligible model before any answer has been sent. Failed models or accounts enter a cooldown. Once a model starts answering, the router keeps that response with that model.</p></details><details><summary>Does my prompt stay on my machine?</summary><p>The gateway runs locally. Prompts go to the provider selected for the request. Use a configuration containing only local providers when your prompts must remain on your machine.</p></details><details><summary>Can I choose a specific model?</summary><p>Yes. Use a model reference from <code>onerouter models</code> or <code>GET /v1/models</code>. Explicitly selected models do not fall back to other models.</p></details><details><summary>Is this website a hosted inference service?</summary><p>This is the project website and an interactive demo. Install One Router to run your own gateway. No API keys or prompts are sent from this site.</p></details></div></section>
-  <section class="closing shell"><img src="./assets/mark.svg" width="46" height="46" alt=""><h2>One endpoint.<br>Room to build.</h2><a class="button primary" href="#setup">Get started with One Router</a></section>
+  <section class="closing shell"><img src="./website/assets/mark.svg" width="46" height="46" alt=""><h2>One endpoint.<br>Room to build.</h2><a class="button primary" href="#setup">Get started with One Router</a></section>
 </main>
-<footer class="shell footer"><a class="brand" href="#"><img src="./assets/mark.svg" width="22" height="22" alt="">ONE ROUTER</a><span>Built by Sanket Muchhala · MIT licensed</span><a href="https://github.com/sanketmuchhala/one-router">Source on GitHub</a></footer>
+<footer class="shell footer"><a class="brand" href="#"><img src="./website/assets/mark.svg" width="22" height="22" alt="">ONE ROUTER</a><span>Built by Sanket Muchhala · MIT licensed</span><a href="https://github.com/sanketmuchhala/one-router">Source on GitHub</a></footer>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>
