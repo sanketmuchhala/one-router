@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { resolve4, resolve6, resolveNs } from 'node:dns/promises';
+import { resolve4, resolve6, resolveNs, Resolver } from 'node:dns/promises';
 import { setTimeout } from 'node:timers/promises';
 
 const [owner, repository] = (process.env.GITHUB_REPOSITORY ?? 'sanketmuchhala/one-router').split('/');
@@ -12,6 +12,22 @@ if (domain) {
   const [nameservers, ipv6] = await Promise.allSettled([resolveNs(domain), resolve6(domain)]);
   console.log(`Nameservers: ${nameservers.status === 'fulfilled' ? nameservers.value.join(', ') : nameservers.reason.code}`);
   console.log(`IPv6: ${ipv6.status === 'fulfilled' ? ipv6.value.join(', ') : ipv6.reason.code}`);
+  if (nameservers.status === 'fulfilled') {
+    await Promise.all(nameservers.value.slice(0, 2).map(async nameserver => {
+      try {
+        const [address] = await resolve4(nameserver);
+        const resolver = new Resolver({ timeout: 2000, tries: 1 });
+        resolver.setServers([address]);
+        const [root, www] = await Promise.allSettled([
+          resolver.resolve4(domain, { ttl: true }), resolver.resolveCname(`www.${domain}`),
+        ]);
+        console.log(`Authoritative IPv4 (${nameserver}): ${root.status === 'fulfilled' ? root.value.map(record => `${record.address} (TTL ${record.ttl}s)`).join(', ') : root.reason.code}`);
+        console.log(`Authoritative www (${nameserver}): ${www.status === 'fulfilled' ? www.value.join(', ') : www.reason.code}`);
+      } catch (error) {
+        console.log(`Authoritative lookup (${nameserver}): ${error.code ?? error.message}`);
+      }
+    }));
+  }
 }
 for (let attempt = 1; attempt <= 5; attempt++) {
   try {
